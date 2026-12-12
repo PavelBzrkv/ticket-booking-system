@@ -1,9 +1,13 @@
 package com.example.booking_service.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class AuthRequestDto {
 
     @NotBlank(message = "Эл.почта не может быть пустой")

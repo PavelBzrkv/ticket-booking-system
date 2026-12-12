@@ -5,6 +5,7 @@ import com.example.booking_service.dto.request.UserRequestDto;
 import com.example.booking_service.dto.response.AuthResponseDto;
 import com.example.booking_service.dto.response.UserResponseDto;
 import com.example.booking_service.entity.User;
+import com.example.booking_service.exception.UserAlreadyExistsException;
 import com.example.booking_service.mapper.UserMapper;
 import com.example.booking_service.repository.UserRepository;
 import com.example.booking_service.security.JwtService;
@@ -48,9 +49,7 @@ public class AuthService {
     @Transactional
     public UserResponseDto register(UserRequestDto requestDto){
         if (userRepository.existsByEmail(requestDto.getEmail())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Такой email уже существует");
+            throw new UserAlreadyExistsException("Такой email уже существует");
         }
 
         User userEntity = userMapper.toEntity(requestDto);
