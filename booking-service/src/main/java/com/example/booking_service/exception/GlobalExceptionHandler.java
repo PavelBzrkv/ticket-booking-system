@@ -1,5 +1,7 @@
 package com.example.booking_service.exception;
 
+import org.hibernate.dialect.lock.OptimisticEntityLockException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -62,4 +64,20 @@ public class GlobalExceptionHandler {
         return new ErrorResponse(HttpStatus.CONFLICT.value(), ex.getMessage(),
                 LocalDateTime.now());
     }
+
+    @ExceptionHandler(SeatAlreadyBookingException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorResponse handlerSeatAlreadyBooking(SeatAlreadyBookingException ex){
+        return new ErrorResponse(HttpStatus.CONFLICT.value(), ex.getMessage(),
+                LocalDateTime.now());
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorResponse handlerOptimisticLockingFailure(OptimisticLockingFailureException ex){
+        return new ErrorResponse(HttpStatus.CONFLICT.value(),
+                "Место уже забронировано другим пользователем", LocalDateTime.now());
+    }
+
+
 }

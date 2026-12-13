@@ -1,0 +1,61 @@
+package com.example.booking_service.service;
+
+import com.example.booking_service.dto.response.BookingResponseDto;
+import com.example.booking_service.entity.*;
+import com.example.booking_service.exception.ResourceNotFoundException;
+import com.example.booking_service.exception.SeatAlreadyBookingException;
+import com.example.booking_service.mapper.BookingMapper;
+import com.example.booking_service.repository.BookingRepository;
+import com.example.booking_service.repository.SeatRepository;
+import com.example.booking_service.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class BookingService {
+
+    private final BookingRepository bookingRepository;
+    private final UserRepository userRepository;
+    private final SeatRepository seatRepository;
+    private final BookingMapper bookingMapper;
+
+    @Transactional
+    public BookingResponseDto createBooking(Long seatId, String userEmail) {
+        User user = userRepository.findUserByEmail(userEmail).orElseThrow(
+                () -> new ResourceNotFoundException("Пользователь не найден"));
+
+        Seat seat = seatRepository.findById(seatId).orElseThrow(
+                () -> new ResourceNotFoundException("Место не найдено"));
+
+        if (seat.getStatus() != SeatStatus.AVAILABLE) {
+            throw new SeatAlreadyBookingException("Место уже занято");
+        }
+
+        seat.setStatus(SeatStatus.RESERVED);
+        Seat savedSeat = seatRepository.save(seat);
+
+        Booking booking = new Booking();
+        booking.setUser(user);
+        booking.setSeat(savedSeat);
+        booking.setStatus(BookingStatus.PENDING);
+        booking.setExpiresAt(LocalDateTime.now().plusMinutes(10));
+        Booking savedBooking = bookingRepository.save(booking);
+
+        return bookingMapper.toResponseDto(savedBooking);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookingResponseDto> getUserBookings(String userEmail){
+        User user = userRepository.findUserByEmail(userEmail).orElseThrow(
+                () -> new ResourceNotFoundException("Пользователь не найден"));
+
+        return bookingRepository.findAllByUserId(user.getId()).stream()
+                .map(bookingMapper::toResponseDto)
+                .toList();
+    }
+}
