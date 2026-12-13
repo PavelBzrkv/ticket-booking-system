@@ -19,12 +19,12 @@ public class EventController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public EventResponseDto createNewEvent(@Valid @RequestBody EventRequestDto requestDto){
+    public EventResponseDto createEvent(@Valid @RequestBody EventRequestDto requestDto){
         return eventService.createEvent(requestDto);
     }
 
     @GetMapping
-    public List<EventResponseDto> getEvents(){
+    public List<EventResponseDto> getAllEvents(){
         return eventService.getAllEvents();
     }
 

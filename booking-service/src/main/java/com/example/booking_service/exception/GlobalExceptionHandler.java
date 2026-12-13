@@ -55,4 +55,11 @@ public class GlobalExceptionHandler {
                 "Некорректный формат JSON или недопустимое значение поля",
                 LocalDateTime.now());
     }
+
+    @ExceptionHandler(SeatAlreadyExistsException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorResponse handlerSeatAlreadyExists(SeatAlreadyExistsException ex){
+        return new ErrorResponse(HttpStatus.CONFLICT.value(), ex.getMessage(),
+                LocalDateTime.now());
+    }
 }

@@ -9,4 +9,7 @@ public interface SeatRepository extends JpaRepository<Seat, Long> {
 
     List<Seat> findAllByEventId(Long eventId);
 
+    List<Seat> findAllByEventIdOrderByRowNumberAscSeatNumberAsc(Long eventId);
+
+    boolean existsByEventIdAndRowNumberAndSeatNumber(Long eventId, Integer rowNumber, Integer seatNumber);
 }
