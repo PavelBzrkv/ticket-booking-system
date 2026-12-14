@@ -1,23 +1,17 @@
 package com.example.booking_service.exception;
 
-import org.hibernate.dialect.lock.OptimisticEntityLockException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
-
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 
 @RestControllerAdvice
 @RequestMapping(produces = "application/json;charset=UTF-8")
@@ -78,6 +72,4 @@ public class GlobalExceptionHandler {
         return new ErrorResponse(HttpStatus.CONFLICT.value(),
                 "Место уже забронировано другим пользователем", LocalDateTime.now());
     }
-
-
 }
