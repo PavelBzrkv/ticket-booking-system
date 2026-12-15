@@ -1,6 +1,7 @@
 package com.example.booking_service.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import com.example.booking_service.entity.*;
 import com.example.booking_service.exception.SeatAlreadyBookingException;
 import com.example.booking_service.repository.BookingRepository;
@@ -8,6 +9,7 @@ import com.example.booking_service.repository.EventRepository;
 import com.example.booking_service.repository.SeatRepository;
 import com.example.booking_service.repository.UserRepository;
 import com.example.booking_service.service.BookingService;
+import com.example.booking_service.util.TestDataFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,8 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.OptimisticLockingFailureException;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -47,30 +47,14 @@ public class BookingConcurrencyTest {
 
     @BeforeEach
     void setUp() {
-        Event event = new Event();
-        event.setTitle("Концерт Алсу");
-        event.setLocation("дк Ленина");
-        event.setEventDate(LocalDateTime.of(2027, 02, 17, 19, 30));
-        event.setCreatedAt(LocalDateTime.now());
-        Event savedEvent = eventRepository.save(event);
 
-        Seat seat = new Seat();
-        seat.setEvent(savedEvent);
-        seat.setRowNumber(7);
-        seat.setSeatNumber(15);
-        seat.setPrice(new BigDecimal("2500.00"));
-        seat.setStatus(SeatStatus.AVAILABLE);
-        Seat savedSeat = seatRepository.save(seat);
+        Event savedEvent = eventRepository.save(TestDataFactory.createDefaultEvent());
+
+        Seat savedSeat = seatRepository.save(TestDataFactory.createSeat(savedEvent, SeatStatus.AVAILABLE));
         testSeatId = savedSeat.getId();
 
         for (int i = 0; i < 10; i++) {
-            User user = new User();
-            user.setUsername("Ivan " + i);
-            user.setEmail("Ivan-" + i + "@test.com");
-            user.setPassword("123456-" + i);
-            user.setRole(Role.USER);
-            user.setCreatedAt(LocalDateTime.now());
-            User savedUser = userRepository.save(user);
+            User savedUser = userRepository.save(TestDataFactory.createUser(i));
             userEmails.add(savedUser.getEmail());
         }
     }
@@ -118,7 +102,7 @@ public class BookingConcurrencyTest {
         executorService.shutdown();
 
         assertEquals(1, successCount.get());
-        assertEquals(9,conflictCount.get());
+        assertEquals(9, conflictCount.get());
         assertEquals(1, bookingRepository.count());
     }
 }
