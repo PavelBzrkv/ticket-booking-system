@@ -1,7 +1,11 @@
 package com.example.booking_service.service;
 
 import com.example.booking_service.dto.response.BookingResponseDto;
-import com.example.booking_service.entity.*;
+import com.example.booking_service.entity.Booking;
+import com.example.booking_service.entity.BookingStatus;
+import com.example.booking_service.entity.Seat;
+import com.example.booking_service.entity.SeatStatus;
+import com.example.booking_service.entity.User;
 import com.example.booking_service.exception.ResourceNotFoundException;
 import com.example.booking_service.exception.SeatAlreadyBookingException;
 import com.example.booking_service.mapper.BookingMapper;
@@ -50,7 +54,7 @@ public class BookingService {
     }
 
     @Transactional(readOnly = true)
-    public List<BookingResponseDto> getUserBookings(String userEmail){
+    public List<BookingResponseDto> getUserBookings(String userEmail) {
         User user = userRepository.findUserByEmail(userEmail).orElseThrow(
                 () -> new ResourceNotFoundException("Пользователь не найден"));
 
