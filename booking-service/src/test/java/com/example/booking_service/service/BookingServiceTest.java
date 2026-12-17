@@ -18,10 +18,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -53,6 +55,8 @@ class BookingServiceTest {
 
     private Seat seat;
     private User user;
+    private Booking booking;
+    private BookingResponseDto expectedResponse;
 
     @BeforeEach
     void setUp() {
@@ -61,23 +65,25 @@ class BookingServiceTest {
         seat.setId(1L);
 
         user = TestDataFactory.createUser(1);
+        user.setId(1L);
+
+        booking = new Booking();
+        booking.setSeat(seat);
+        booking.setUser(user);
+
+        expectedResponse = new BookingResponseDto();
+        expectedResponse.setId(1L);
+        expectedResponse.setStatus(BookingStatus.PENDING);
     }
 
     @Test
     @DisplayName("Успешное создание бронирования")
     void shouldCreateBookingSuccessfully() {
-        Booking savedBooking = new Booking();
-        savedBooking.setSeat(seat);
-        savedBooking.setUser(user);
-        BookingResponseDto expectedResponse = new BookingResponseDto();
-        expectedResponse.setId(1L);
-        expectedResponse.setStatus(BookingStatus.PENDING);
-
         when(userRepository.findUserByEmail(user.getEmail())).thenReturn(Optional.of(user));
         when(seatRepository.findById(seat.getId())).thenReturn(Optional.of(seat));
         when(seatRepository.save(any(Seat.class))).thenReturn(seat);
-        when(bookingRepository.save(any(Booking.class))).thenReturn(savedBooking);
-        when(bookingMapper.toResponseDto(savedBooking)).thenReturn(expectedResponse);
+        when(bookingRepository.save(any(Booking.class))).thenReturn(booking);
+        when(bookingMapper.toResponseDto(booking)).thenReturn(expectedResponse);
 
         BookingResponseDto actualResponse = bookingService.createBooking(seat.getId(), user.getEmail());
 
@@ -86,7 +92,14 @@ class BookingServiceTest {
         assertEquals(SeatStatus.RESERVED, seat.getStatus());
 
         verify(seatRepository).save(seat);
-        verify(bookingRepository).save(any(Booking.class));
+        ArgumentCaptor<Booking> captor = ArgumentCaptor.forClass(Booking.class);
+        verify(bookingRepository).save(captor.capture());
+        Booking capturedBooking = captor.getValue();
+
+        assertNotNull(capturedBooking.getExpiresAt());
+        assertEquals(user, capturedBooking.getUser());
+        assertEquals(seat, capturedBooking.getSeat());
+        assertEquals(BookingStatus.PENDING, capturedBooking.getStatus());
     }
 
     @Test
@@ -129,5 +142,30 @@ class BookingServiceTest {
 
         verify(seatRepository, never()).save(any());
         verify(bookingRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Успешное получение списка бронирований пользователя")
+    void shouldGetUserBookingsSuccessfully() {
+        when(userRepository.findUserByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(bookingRepository.findAllByUserId(user.getId())).thenReturn(List.of(booking));
+        when(bookingMapper.toResponseDto(booking)).thenReturn(expectedResponse);
+
+        List<BookingResponseDto> actualList = bookingService.getUserBookings(user.getEmail());
+
+        assertEquals(1, actualList.size());
+        assertEquals(expectedResponse, actualList.getFirst());
+    }
+
+    @Test
+    @DisplayName("Ошибка ResourceNotFoundException при запросе броней несуществующего пользователя")
+    void shouldThrowResourceNotFoundExceptionWhenUserNotFoundOnGetBookings() {
+        when(userRepository.findUserByEmail(user.getEmail())).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> bookingService.getUserBookings(user.getEmail()));
+
+        verify(bookingRepository, never()).findAllByUserId(any());
+        verify(bookingMapper, never()).toResponseDto(any());
     }
 }

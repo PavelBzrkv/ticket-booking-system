@@ -1,6 +1,10 @@
 package com.example.booking_service.util;
 
-import com.example.booking_service.entity.*;
+import com.example.booking_service.entity.Event;
+import com.example.booking_service.entity.Role;
+import com.example.booking_service.entity.Seat;
+import com.example.booking_service.entity.SeatStatus;
+import com.example.booking_service.entity.User;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -14,7 +18,7 @@ public final class TestDataFactory {
         Event event = new Event();
         event.setTitle("Концерт Алсу");
         event.setLocation("дк Ленина");
-        event.setEventDate(LocalDateTime.of(2027, 02, 17, 19, 30));
+        event.setEventDate(LocalDateTime.of(2027, 2, 17, 19, 30));
         event.setCreatedAt(LocalDateTime.now());
         return event;
     }
