@@ -16,6 +16,7 @@ import com.example.booking_service.repository.UserRepository;
 import com.example.booking_service.util.TestDataFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -35,7 +36,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("Модульные тесты сервиса бронирования (BookingService)")
+@DisplayName("Тестирование BookingService")
 class BookingServiceTest {
 
     @Mock
@@ -76,96 +77,106 @@ class BookingServiceTest {
         expectedResponse.setStatus(BookingStatus.PENDING);
     }
 
-    @Test
-    @DisplayName("Успешное создание бронирования")
-    void shouldCreateBookingSuccessfully() {
-        when(userRepository.findUserByEmail(user.getEmail())).thenReturn(Optional.of(user));
-        when(seatRepository.findById(seat.getId())).thenReturn(Optional.of(seat));
-        when(seatRepository.save(any(Seat.class))).thenReturn(seat);
-        when(bookingRepository.save(any(Booking.class))).thenReturn(booking);
-        when(bookingMapper.toResponseDto(booking)).thenReturn(expectedResponse);
+    @Nested
+    @DisplayName("Создание бронирования (createBooking)")
+    class CreateBookingTests {
 
-        BookingResponseDto actualResponse = bookingService.createBooking(seat.getId(), user.getEmail());
+        @Test
+        @DisplayName("Успешное создание бронирования")
+        void shouldCreateBookingSuccessfully() {
+            when(userRepository.findUserByEmail(user.getEmail())).thenReturn(Optional.of(user));
+            when(seatRepository.findById(seat.getId())).thenReturn(Optional.of(seat));
+            when(seatRepository.save(any(Seat.class))).thenReturn(seat);
+            when(bookingRepository.save(any(Booking.class))).thenReturn(booking);
+            when(bookingMapper.toResponseDto(booking)).thenReturn(expectedResponse);
 
-        assertNotNull(actualResponse);
-        assertEquals(expectedResponse, actualResponse);
-        assertEquals(SeatStatus.RESERVED, seat.getStatus());
+            BookingResponseDto actualResponse = bookingService.createBooking(seat.getId(), user.getEmail());
 
-        verify(seatRepository).save(seat);
-        ArgumentCaptor<Booking> captor = ArgumentCaptor.forClass(Booking.class);
-        verify(bookingRepository).save(captor.capture());
-        Booking capturedBooking = captor.getValue();
+            assertNotNull(actualResponse);
+            assertEquals(expectedResponse, actualResponse);
+            assertEquals(SeatStatus.RESERVED, seat.getStatus());
 
-        assertNotNull(capturedBooking.getExpiresAt());
-        assertEquals(user, capturedBooking.getUser());
-        assertEquals(seat, capturedBooking.getSeat());
-        assertEquals(BookingStatus.PENDING, capturedBooking.getStatus());
+            verify(seatRepository).save(seat);
+            ArgumentCaptor<Booking> captor = ArgumentCaptor.forClass(Booking.class);
+            verify(bookingRepository).save(captor.capture());
+            Booking capturedBooking = captor.getValue();
+
+            assertNotNull(capturedBooking.getExpiresAt());
+            assertEquals(user, capturedBooking.getUser());
+            assertEquals(seat, capturedBooking.getSeat());
+            assertEquals(BookingStatus.PENDING, capturedBooking.getStatus());
+        }
+
+        @Test
+        @DisplayName("Ошибка ResourceNotFoundException, если указанное место не найдено")
+        void shouldThrowResourceNotFoundExceptionWhenSeatNotFound() {
+            when(userRepository.findUserByEmail(user.getEmail())).thenReturn(Optional.of(user));
+            when(seatRepository.findById(seat.getId())).thenReturn(Optional.empty());
+
+            assertThrows(ResourceNotFoundException.class,
+                    () -> bookingService.createBooking(seat.getId(), user.getEmail()));
+
+            verify(seatRepository, never()).save(any(Seat.class));
+            verify(bookingRepository, never()).save(any(Booking.class));
+        }
+
+        @Test
+        @DisplayName("Ошибка ResourceNotFoundException, если пользователь с таким email не найден")
+        void shouldThrowResourceNotFoundExceptionWhenUserNotFound() {
+            when(userRepository.findUserByEmail(user.getEmail())).thenReturn(Optional.empty());
+
+            assertThrows(ResourceNotFoundException.class,
+                    () -> bookingService.createBooking(seat.getId(), user.getEmail()));
+
+            verify(seatRepository, never()).findById(any());
+            verify(seatRepository, never()).save(any());
+            verify(bookingRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Ошибка SeatAlreadyBookingException, если выбранное место уже забронировано")
+        void shouldThrowSeatAlreadyBookingExceptionWhenSeatIsNotAvailable() {
+            seat.setStatus(SeatStatus.RESERVED);
+
+            when(userRepository.findUserByEmail(user.getEmail())).thenReturn(Optional.of(user));
+            when(seatRepository.findById(seat.getId())).thenReturn(Optional.of(seat));
+
+            assertThrows(SeatAlreadyBookingException.class,
+                    () -> bookingService.createBooking(seat.getId(), user.getEmail()));
+            assertEquals(SeatStatus.RESERVED, seat.getStatus());
+
+            verify(seatRepository, never()).save(any());
+            verify(bookingRepository, never()).save(any());
+        }
     }
 
-    @Test
-    @DisplayName("Ошибка ResourceNotFoundException, если указанное место не найдено")
-    void shouldThrowResourceNotFoundExceptionWhenSeatNotFound() {
-        when(userRepository.findUserByEmail(user.getEmail())).thenReturn(Optional.of(user));
-        when(seatRepository.findById(seat.getId())).thenReturn(Optional.empty());
+    @Nested
+    @DisplayName("Получение бронирований пользователя (getUserBookings)")
+    class GetUserBookingsTests {
 
-        assertThrows(ResourceNotFoundException.class,
-                () -> bookingService.createBooking(seat.getId(), user.getEmail()));
+        @Test
+        @DisplayName("Успешное получение списка бронирований пользователя")
+        void shouldGetUserBookingsSuccessfully() {
+            when(userRepository.findUserByEmail(user.getEmail())).thenReturn(Optional.of(user));
+            when(bookingRepository.findAllByUserId(user.getId())).thenReturn(List.of(booking));
+            when(bookingMapper.toResponseDto(booking)).thenReturn(expectedResponse);
 
-        verify(seatRepository, never()).save(any(Seat.class));
-        verify(bookingRepository, never()).save(any(Booking.class));
-    }
+            List<BookingResponseDto> actualList = bookingService.getUserBookings(user.getEmail());
 
-    @Test
-    @DisplayName("Ошибка ResourceNotFoundException, если пользователь с таким email не найден")
-    void shouldThrowResourceNotFoundExceptionWhenUserNotFound() {
-        when(userRepository.findUserByEmail(user.getEmail())).thenReturn(Optional.empty());
+            assertEquals(1, actualList.size());
+            assertEquals(expectedResponse, actualList.getFirst());
+        }
 
-        assertThrows(ResourceNotFoundException.class,
-                () -> bookingService.createBooking(seat.getId(), user.getEmail()));
+        @Test
+        @DisplayName("Ошибка ResourceNotFoundException, если пользователь с таким email не найден")
+        void shouldThrowResourceNotFoundExceptionWhenUserNotFoundOnGetBookings() {
+            when(userRepository.findUserByEmail(user.getEmail())).thenReturn(Optional.empty());
 
-        verify(seatRepository, never()).findById(any());
-        verify(seatRepository, never()).save(any());
-        verify(bookingRepository, never()).save(any());
-    }
+            assertThrows(ResourceNotFoundException.class,
+                    () -> bookingService.getUserBookings(user.getEmail()));
 
-    @Test
-    @DisplayName("Ошибка SeatAlreadyBookingException, если выбранное место уже забронировано")
-    void shouldThrowSeatAlreadyBookingExceptionWhenSeatIsNotAvailable() {
-        seat.setStatus(SeatStatus.RESERVED);
-
-        when(userRepository.findUserByEmail(user.getEmail())).thenReturn(Optional.of(user));
-        when(seatRepository.findById(seat.getId())).thenReturn(Optional.of(seat));
-
-        assertThrows(SeatAlreadyBookingException.class,
-                () -> bookingService.createBooking(seat.getId(), user.getEmail()));
-        assertEquals(SeatStatus.RESERVED, seat.getStatus());
-
-        verify(seatRepository, never()).save(any());
-        verify(bookingRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("Успешное получение списка бронирований пользователя")
-    void shouldGetUserBookingsSuccessfully() {
-        when(userRepository.findUserByEmail(user.getEmail())).thenReturn(Optional.of(user));
-        when(bookingRepository.findAllByUserId(user.getId())).thenReturn(List.of(booking));
-        when(bookingMapper.toResponseDto(booking)).thenReturn(expectedResponse);
-
-        List<BookingResponseDto> actualList = bookingService.getUserBookings(user.getEmail());
-
-        assertEquals(1, actualList.size());
-        assertEquals(expectedResponse, actualList.getFirst());
-    }
-
-    @Test
-    @DisplayName("Ошибка ResourceNotFoundException при запросе броней несуществующего пользователя")
-    void shouldThrowResourceNotFoundExceptionWhenUserNotFoundOnGetBookings() {
-        when(userRepository.findUserByEmail(user.getEmail())).thenReturn(Optional.empty());
-
-        assertThrows(ResourceNotFoundException.class,
-                () -> bookingService.getUserBookings(user.getEmail()));
-
-        verify(bookingRepository, never()).findAllByUserId(any());
-        verify(bookingMapper, never()).toResponseDto(any());
+            verify(bookingRepository, never()).findAllByUserId(any());
+            verify(bookingMapper, never()).toResponseDto(any());
+        }
     }
 }

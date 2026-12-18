@@ -6,7 +6,6 @@ import com.example.booking_service.entity.Event;
 import com.example.booking_service.entity.Seat;
 import com.example.booking_service.exception.ResourceNotFoundException;
 import com.example.booking_service.exception.SeatAlreadyExistsException;
-import com.example.booking_service.exception.UserAlreadyExistsException;
 import com.example.booking_service.mapper.SeatMapper;
 import com.example.booking_service.repository.EventRepository;
 import com.example.booking_service.repository.SeatRepository;
@@ -30,7 +29,7 @@ public class SeatService {
                 () -> new ResourceNotFoundException("Мероприятие не найдено"));
 
         if (seatRepository.existsByEventIdAndRowNumberAndSeatNumber(eventId, requestDto.getRowNumber(),
-                requestDto.getSeatNumber()) == true) {
+                requestDto.getSeatNumber())) {
             throw new SeatAlreadyExistsException("Место занято");
         }
         Seat seat = seatMapper.toEntity(requestDto);
@@ -41,7 +40,7 @@ public class SeatService {
 
     @Transactional(readOnly = true)
     public List<SeatResponseDto> getSeatsByEventId(Long eventId) {
-        if (!eventRepository.existsById(eventId)){
+        if (!eventRepository.existsById(eventId)) {
             throw new ResourceNotFoundException("Мероприятие не найдено");
         }
 

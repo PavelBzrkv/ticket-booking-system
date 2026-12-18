@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
+@DisplayName("Тестирование конкурентного бронирования (BookingConcurrencyTest)")
 class BookingConcurrencyTest {
 
     private static final int THREAD_COUNT = 10;
