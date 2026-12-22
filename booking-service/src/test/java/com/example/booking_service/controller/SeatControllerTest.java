@@ -120,8 +120,7 @@ class SeatControllerTest {
         @Test
         @DisplayName("Ошибка валидации DTO")
         @WithMockUser(roles = "ADMIN")
-        void shouldReturnBadRequestWhenDtoIsInvalid() throws Exception {
-            seatRequestDto.setSeatNumber(0);
+        void shouldReturnBadRequestWhenPriceIsNegative() throws Exception {
             seatRequestDto.setPrice(new BigDecimal("-500"));
 
             String jsonString = objectMapper.writeValueAsString(seatRequestDto);
