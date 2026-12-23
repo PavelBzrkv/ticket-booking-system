@@ -13,15 +13,19 @@ import com.example.booking_service.repository.BookingRepository;
 import com.example.booking_service.repository.SeatRepository;
 import com.example.booking_service.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class BookingService {
+
+    private final StringRedisTemplate stringRedisTemplate;
 
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
@@ -50,7 +54,26 @@ public class BookingService {
         booking.setExpiresAt(LocalDateTime.now().plusMinutes(10));
         Booking savedBooking = bookingRepository.save(booking);
 
+        stringRedisTemplate.opsForValue().set(
+                "booking:expiration:" + savedBooking.getId(),
+                "pending",
+                Duration.ofMinutes(10)
+        );
+
         return bookingMapper.toResponseDto(savedBooking);
+    }
+
+    @Transactional
+    public void cancelExpiredBooking(Long bookingId) {
+        bookingRepository.findById(bookingId).ifPresent(booking -> {
+            if (booking.getStatus() == BookingStatus.PENDING) {
+                booking.setStatus(BookingStatus.CANCELLED);
+                Seat seat = booking.getSeat();
+                seat.setStatus(SeatStatus.AVAILABLE);
+                seatRepository.save(seat);
+                bookingRepository.save(booking);
+            }
+        });
     }
 
     @Transactional(readOnly = true)

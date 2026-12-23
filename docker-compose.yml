@@ -13,6 +13,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    command: redis-server --notify-keyspace-events Ex
     container_name: booking-redis
     ports:
       - "6379:6379"
