@@ -7,7 +7,12 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -20,12 +25,13 @@ public class BookingController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public BookingResponseDto createBooking(@Valid @RequestBody BookingRequestDto requestDto, Authentication authentication) {
+    public BookingResponseDto createBooking(@Valid @RequestBody BookingRequestDto requestDto,
+                                            Authentication authentication) {
         return bookingService.createBooking(requestDto.getSeatId(), authentication.getName());
     }
 
     @GetMapping("/my")
-    public List<BookingResponseDto> getUserBookings(Authentication authentication){
+    public List<BookingResponseDto> getUserBookings(Authentication authentication) {
         return bookingService.getUserBookings(authentication.getName());
     }
 }

@@ -1,7 +1,6 @@
 package com.example.booking_service.dto.response;
 
 import com.example.booking_service.entity.BookingStatus;
-import com.example.booking_service.entity.SeatStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
