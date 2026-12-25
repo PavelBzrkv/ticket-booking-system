@@ -6,6 +6,7 @@ import com.example.booking_service.entity.BookingStatus;
 import com.example.booking_service.entity.Seat;
 import com.example.booking_service.entity.SeatStatus;
 import com.example.booking_service.entity.User;
+import com.example.booking_service.exception.BookingAccessDeniedException;
 import com.example.booking_service.exception.ResourceNotFoundException;
 import com.example.booking_service.exception.SeatAlreadyBookingException;
 import com.example.booking_service.mapper.BookingMapper;
@@ -84,5 +85,33 @@ public class BookingService {
         return bookingRepository.findAllByUserId(user.getId()).stream()
                 .map(bookingMapper::toResponseDto)
                 .toList();
+    }
+
+    @Transactional
+    public BookingResponseDto payBooking(Long bookingId, String userEmail) {
+        Booking currentBooking = bookingRepository.findById(bookingId).orElseThrow(
+                () -> new ResourceNotFoundException("Бронирование не найдено"));
+
+        User currentUser = userRepository.findUserByEmail(userEmail).orElseThrow(
+                () -> new ResourceNotFoundException("Пользователь не найден"));
+
+        if (!currentBooking.getUser().getId().equals(currentUser.getId())) {
+            throw new BookingAccessDeniedException("Вы не можете оплатить чужое бронирование");
+        }
+
+        if (currentBooking.getStatus() != BookingStatus.PENDING) {
+            throw new SeatAlreadyBookingException("Оплатить можно только бронирование в статусе PENDING");
+        }
+
+        currentBooking.setStatus(BookingStatus.PAID);
+        Seat seat = currentBooking.getSeat();
+        seat.setStatus(SeatStatus.SOLD);
+        seatRepository.save(seat);
+
+        Booking savedBooking = bookingRepository.save(currentBooking);
+
+        stringRedisTemplate.delete("booking:expiration:" + currentBooking.getId());
+
+        return bookingMapper.toResponseDto(savedBooking);
     }
 }
